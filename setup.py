@@ -5,7 +5,7 @@ with open("README.md", "r") as fh:
 
 setup(
     name="json-schema-matchers",
-    version="0.1.3",
+    version="0.1.4",
     author="Jamal Zeinalov",
     author_email="jamal.zeynalov@gmail.com",
     description="PyHamcrest matchers extension for json schema validation",

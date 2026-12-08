@@ -1,6 +1,11 @@
 from hamcrest.core.base_matcher import BaseMatcher
-from jsonschema import Draft7Validator, exceptions, RefResolutionError
+from jsonschema import Draft7Validator, exceptions
 from jsonschema.exceptions import UnknownType
+
+try:  # jsonschema >= 4.18 resolves "$ref" with the "referencing" library
+    from referencing.exceptions import Unresolvable as RefResolutionError
+except ImportError:  # older jsonschema
+    from jsonschema import RefResolutionError
 
 
 class MatchesJsonSchema(BaseMatcher):
@@ -10,7 +15,9 @@ class MatchesJsonSchema(BaseMatcher):
         self.error = ''
 
     def _matches(self, instance):
+        self.error = ''  # the same matcher may be used for several assertions
         try:
+            Draft7Validator.check_schema(self.json_schema)
             self.validator = Draft7Validator(self.json_schema)
             self.validator.validate(instance)
             return True
@@ -20,11 +27,8 @@ class MatchesJsonSchema(BaseMatcher):
                 self.error += f"\n{error}\n\n------------"
             return False
 
-        except (AttributeError, RefResolutionError, KeyError, UnknownType) as attr_e:
+        except (exceptions.SchemaError, AttributeError, RefResolutionError, KeyError, UnknownType) as attr_e:
             raise Exception(f" Schema is invalid:\n\n{attr_e}\n\n{self.json_schema}")
-
-        # except RefResolutionError as ref_e:
-        #     raise RefResolutionError(f" Schema is invalid:\n\n{ref_e}\n\n{self.json_schema}")
 
     def describe_to(self, description):
         title = self.json_schema.get("title", None)

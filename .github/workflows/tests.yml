@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the oldest supported dependencies
+          - python-version: '3.10'
+            dependencies: 'jsonschema==3.2.0 PyHamcrest==2.0.2 setuptools'
+          # the latest ones
+          - python-version: '3.13'
+            dependencies: 'jsonschema PyHamcrest'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the package and its dependencies
+        run: python -m pip install . ${{ matrix.dependencies }} pytest
+      - name: Run tests
+        run: python -m pytest -v -W error::DeprecationWarning
